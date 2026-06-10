@@ -1,0 +1,148 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id        String   @id @default(uuid())
+  username  String   @unique
+  password  String
+  namaLengkap String?
+  email     String?
+  role      String   @default("Kasir") // Admin, Owner, Kasir
+  createdAt DateTime @default(now())
+  transaksi Transaksi[]
+  loginActivity LoginActivity[]
+  settings  UserSetting?
+  stokHistories StokHistory[]
+}
+
+model Menu {
+  id          String   @id @default(uuid())
+  namaMenu    String
+  harga       Float
+  deskripsi   String?
+  gambarUtama String?
+  statusAktif Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  menuImages  MenuImage[]
+  transaksi   Transaksi[]
+}
+
+model Galeri {
+  id         String   @id @default(uuid())
+  urlGambar  String
+  keterangan String?
+  tipe       String   @default("foto") // foto, video
+  createdAt  DateTime @default(now())
+}
+
+model Testimoni {
+  id             String   @id @default(uuid())
+  namaPelanggan  String
+  isi            String
+  foto           String?
+  rating         Int      @default(5)
+  statusTampil   Boolean  @default(true)
+  createdAt      DateTime @default(now())
+}
+
+model BannerPromo {
+  id              String   @id @default(uuid())
+  judul           String
+  gambar          String?
+  deskripsi       String?
+  tanggalMulai    DateTime?
+  tanggalBerakhir DateTime?
+  aktif           Boolean  @default(true)
+}
+
+model Transaksi {
+  id                String   @id @default(uuid())
+  tanggal           DateTime @default(now())
+  tipe              String   // pemasukan, pengeluaran
+  jumlah            Float
+  keterangan        String?
+  metodePembayaran  String?  // Cash, QRIS, Transfer
+  userId            String
+  user              User     @relation(fields: [userId], references: [id])
+  menuId            String?
+  menu              Menu?    @relation(fields: [menuId], references: [id], onDelete: SetNull)
+  jumlahItem        Int?
+  stokId            String?
+  stok              Stok?    @relation(fields: [stokId], references: [id], onDelete: SetNull)
+  jumlahStokKeluar  Int?
+}
+
+model Stok {
+  id          String   @id @default(uuid())
+  namaBarang  String
+  jumlahStok  Int      @default(0)
+  satuan      String   @default("kg")
+  hargaBeli   Float?
+  stokMinimal Int      @default(5)
+  updatedAt   DateTime @updatedAt
+  histories   StokHistory[]
+  transaksi   Transaksi[]
+}
+
+model LoginActivity {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  username  String?
+  ipAddress String?
+  timestamp DateTime @default(now())
+  status    String   // Success, Failed
+}
+
+model MenuImage {
+  id        String @id @default(uuid())
+  menuId    String
+  menu      Menu   @relation(fields: [menuId], references: [id], onDelete: Cascade)
+  urlGambar String
+}
+
+model ContactMessage {
+  id        String   @id @default(uuid())
+  nama      String
+  telepon   String?
+  pesan     String
+  status    String   @default("Baru") // Baru, Dibaca, Selesai
+  createdAt DateTime @default(now())
+}
+
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @default(now())
+}
+
+model UserSetting {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  notifikasiTransaksi   Boolean  @default(true)
+  notifikasiStok        Boolean  @default(true)
+  notifikasiEmail       Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
+}
+
+model StokHistory {
+  id              String   @id @default(uuid())
+  stokId          String?
+  stok            Stok?    @relation(fields: [stokId], references: [id], onDelete: SetNull)
+  namaBarang      String
+  aksi            String   // tambah, kurangi, buat, ubah, hapus, penjualan
+  jumlah          Int
+  stokSebelum     Int
+  stokSesudah     Int
+  keterangan      String?
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  createdAt       DateTime @default(now())
+}
