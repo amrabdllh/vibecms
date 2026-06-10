@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState("Admin");
   const [username, setUsername] = useState("");
@@ -28,9 +29,10 @@ export default function LoginPage() {
       });
 
       if (res?.error) {
-        setError("Username, password, atau role salah.");
+        setError(`Login gagal: ${res.error}`);
       } else {
-        router.push("/dashboard");
+        router.replace("/dashboard");
+        router.refresh();
       }
     } catch {
       setError("Terjadi kesalahan. Silakan coba lagi.");
@@ -47,9 +49,9 @@ export default function LoginPage() {
           <p className="text-gray-500 mt-1">Masuk ke Dashboard CMS</p>
         </div>
 
-        {error && (
+        {(error || searchParams.get("error")) && (
           <div className="bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-lg mb-6 text-sm">
-            {error}
+            {error || `Login gagal: ${searchParams.get("error")}`}
           </div>
         )}
 
@@ -114,5 +116,13 @@ export default function LoginPage() {
         </div>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={null}>
+      <LoginForm />
+    </Suspense>
   );
 }
